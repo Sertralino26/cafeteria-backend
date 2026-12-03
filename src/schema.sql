@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   nombre        TEXT NOT NULL,
   email         TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
-  rol           TEXT NOT NULL CHECK (rol IN ('ALUMNO','COCINA','ATENCION','ADMIN')),
+  rol           TEXT NOT NULL CHECK (rol IN ('ALUMNO','COCINA','ATENCION','ADMIN','SUSPENDIDO')),
   creado_en     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

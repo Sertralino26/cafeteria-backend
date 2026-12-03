@@ -21,10 +21,23 @@ async function obtener(id) {
   return t ? formatear(t) : undefined;
 }
 
-// Tandas de la última hora en adelante (cocina todavía necesita ver la que está en curso).
-async function listar() {
-  const desde = new Date(Date.now() - 60 * 60000).toISOString();
-  const filas = await db.all('SELECT * FROM tandas WHERE hora_entrega >= $1 ORDER BY hora_entrega', [desde]);
+// Tandas de la última hora en adelante (cocina todavía necesita ver la que está en curso),
+// o del día calendario local indicado (YYYY-MM-DD) cuando se envía.
+async function listar(fecha) {
+  let filas;
+  if (fecha) {
+    if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+      throw new AppError(400, 'fecha debe ser una fecha válida en formato YYYY-MM-DD');
+    }
+    const inicioLocal = Date.parse(`${fecha}T00:00:00`);
+    const finLocal = Date.parse(`${fecha}T23:59:59.999`);
+    const desde = new Date(inicioLocal - config.utcOffsetMinutes * 60000).toISOString();
+    const hasta = new Date(finLocal - config.utcOffsetMinutes * 60000).toISOString();
+    filas = await db.all('SELECT * FROM tandas WHERE hora_entrega >= $1 AND hora_entrega < $2 ORDER BY hora_entrega', [desde, hasta]);
+  } else {
+    const desde = new Date(Date.now() - 60 * 60000).toISOString();
+    filas = await db.all('SELECT * FROM tandas WHERE hora_entrega >= $1 ORDER BY hora_entrega', [desde]);
+  }
   return filas.map(formatear);
 }
 
@@ -47,4 +60,16 @@ async function crear({ hora_entrega, cupo_max, cierre_minutos_antes }) {
   return obtener(id);
 }
 
-module.exports = { formatear, obtener, listar, crear };
+// Elimina una tanda solo si no tiene pedidos asociados.
+async function eliminar(id) {
+  const t = await db.get('SELECT * FROM tandas WHERE id = $1', [id]);
+  if (!t) throw new AppError(404, 'La tanda no existe');
+
+  const pedidos = await db.all('SELECT id FROM pedidos WHERE tanda_id = $1', [id]);
+  if (pedidos.length > 0) throw new AppError(409, 'No se puede eliminar una tanda que tiene pedidos');
+
+  await db.run('DELETE FROM tandas WHERE id = $1', [id]);
+  return t;
+}
+
+module.exports = { formatear, obtener, listar, crear, eliminar };

@@ -13,6 +13,7 @@ function crearApp() {
   app.use('/api/productos', require('./routes/productos'));
   app.use('/api/menu', require('./routes/menu'));
   app.use('/api/tandas', require('./routes/tandas'));
+  app.use('/api/usuarios', require('./routes/usuarios'));
   app.use('/api/pedidos', require('./routes/pedidos'));
   app.use('/api/reportes', require('./routes/reportes'));
 

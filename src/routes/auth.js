@@ -17,6 +17,7 @@ router.post('/login', async (req, res) => {
   const u = await db.get('SELECT * FROM usuarios WHERE email = $1', [email]);
   const ok = bcrypt.compareSync(password, u ? u.password_hash : HASH_FALSO);
   if (!u || !ok) throw new AppError(401, 'Correo o contraseña incorrectos');
+  if (u.rol === 'SUSPENDIDO') throw new AppError(401, 'La cuenta está suspendida');
   res.json({
     token: firmar(u),
     usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol },
