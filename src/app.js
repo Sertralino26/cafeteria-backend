@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const config = require('./config');
 const { AppError } = require('./errors');
+const apiRouter = require('./routes/index');
 
 function crearApp() {
   const app = express();
@@ -9,13 +10,7 @@ function crearApp() {
   app.use(express.json({ limit: '50kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
-  app.use('/api/auth', require('./routes/auth'));
-  app.use('/api/productos', require('./routes/productos'));
-  app.use('/api/menu', require('./routes/menu'));
-  app.use('/api/tandas', require('./routes/tandas'));
-  app.use('/api/usuarios', require('./routes/usuarios'));
-  app.use('/api/pedidos', require('./routes/pedidos'));
-  app.use('/api/reportes', require('./routes/reportes'));
+  app.use('/api', apiRouter);
 
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'Ruta no encontrada')));
 
